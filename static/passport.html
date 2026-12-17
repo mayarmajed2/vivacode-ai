@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VivaCode AI — Verifiable Oral Tech Passport</title>
+  <style>
+    :root {
+      --bg: #0b1020; --panel: #121a2f; --panel2: #18223d; --border: #263356;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --green: #34d399; --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 28px 16px; }
+    .wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    .top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+    .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: rgba(52,211,153,.15); color: var(--green); border: 1px solid rgba(52,211,153,.35); }
+    .scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+    @media (max-width: 720px) { .scores { grid-template-columns: 1fr 1fr; } }
+    .score-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; }
+    .score-box .num { font-size: 28px; font-weight: 800; color: var(--accent); }
+    .score-box .lbl { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    pre { background: #080d1a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12.5px; color: #e2e8f0; }
+    .hash { font-family: Consolas, monospace; font-size: 12px; word-break: break-all; background: #080d1a; padding: 10px; border-radius: 8px; border: 1px solid var(--border); color: var(--green); }
+    a.btn { display: inline-block; text-decoration: none; background: var(--green); color: #052016; font-weight: 700; padding: 10px 16px; border-radius: 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <div>
+          <span class="pill" id="verifyPill">SHA-256 VERIFIED</span>
+          <h1 style="margin:8px 0 4px;font-size:24px" id="candName">Loading Passport...</h1>
+          <div style="color:var(--muted);font-size:13.5px" id="chalTitle"></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:var(--muted)">Passport ID</div>
+          <strong style="font-size:16px" id="pid"></strong>
+          <div style="margin-top:8px"><a id="waShare" class="btn" target="_blank" href="#">Share via WhatsApp</a></div>
+        </div>
+      </div>
+
+      <div class="scores">
+        <div class="score-box"><div class="num" id="sOverall">--</div><div class="lbl">Overall Score</div></div>
+        <div class="score-box"><div class="num" id="sTech">--</div><div class="lbl">Technical Authenticity</div></div>
+        <div class="score-box"><div class="num" id="sComp">--</div><div class="lbl">Complexity Reasoning</div></div>
+        <div class="score-box"><div class="num" id="sCefr">--</div><div class="lbl">Spoken Tech English</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 10px;font-size:14px;color:var(--muted);text-transform:uppercase">Strengths &amp; Technical English Upgrades</h2>
+      <ul id="strengths" style="margin:0 0 14px;line-height:1.6"></ul>
+      <ul id="upgrades" style="margin:0;line-height:1.6;color:#cbd5e1"></ul>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 10px;font-size:14px;color:var(--muted);text-transform:uppercase">Code Defended &amp; Anti-Cheating Telemetry</h2>
+      <pre id="codeBlock"></pre>
+      <div id="telemetryLine" style="font-size:13px;color:var(--muted);margin:10px 0"></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Tamper-Evident SHA-256 Proof (Code + Transcript + Rubric + Telemetry):</div>
+      <div class="hash" id="hashBox"></div>
+    </div>
+  </div>
+
+  <script>
+    async function load() {
+      const pid = location.pathname.split('/').pop();
+      const res = await fetch(`/api/passports/${pid}`);
+      const {passport: p} = await res.json();
+      document.getElementById('pid').textContent = p.passport_id;
+      document.getElementById('candName').textContent = p.candidate_name;
+      document.getElementById('chalTitle').textContent = `${p.challenge_title} · Verdict: ${p.rubric.verdict}`;
+      document.getElementById('verifyPill').textContent = p.hash_verified ? 'SHA-256 INTEGRITY VERIFIED' : 'HASH MISMATCH';
+      document.getElementById('sOverall').textContent = `${p.rubric.overall_score}/100`;
+      document.getElementById('sTech').textContent = `${p.rubric.technical_authenticity}/100`;
+      document.getElementById('sComp').textContent = `${p.rubric.complexity_reasoning}/100`;
+      document.getElementById('sCefr').textContent = `${p.rubric.cefr_level} (${p.rubric.spoken_english_score})`;
+      document.getElementById('strengths').innerHTML = (p.rubric.strengths || []).map(x => `<li><strong>Strength:</strong> ${x}</li>`).join('');
+      document.getElementById('upgrades').innerHTML = (p.rubric.phrasing_upgrades || []).map(x => `<li><strong>English Upgrade:</strong> ${x}</li>`).join('');
+      document.getElementById('codeBlock').textContent = p.code_text;
+      document.getElementById('telemetryLine').textContent =
+        `Anti-Cheating: ${p.rubric.anti_cheating_status} · Avg Latency: ${p.telemetry.avg_latency_ms} ms · Suspicious Pauses: ${p.telemetry.suspicious_pauses} · Barge-Ins: ${p.telemetry.barge_in_count} · Arabic Hints: ${p.telemetry.arabic_hints_used}`;
+      document.getElementById('hashBox').textContent = p.verification_hash;
+      const shareText = encodeURIComponent(
+        `VivaCode AI Oral Tech Passport (${p.passport_id})\nCandidate: ${p.candidate_name}\nScore: ${p.rubric.overall_score}/100 | CEFR ${p.rubric.cefr_level} | ${p.rubric.verdict}\nVerify: ${location.href}`
+      );
+      document.getElementById('waShare').href = `https://wa.me/?text=${shareText}`;
+    }
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VivaCode AI — Proctor War-Room</title>
+  <style>
+    :root {
+      --bg: #0b1020; --panel: #121a2f; --panel2: #18223d; --border: #263356;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --green: #34d399;
+      --amber: #fbbf24; --red: #f87171; --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--border); background: #0d1426; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 700; letter-spacing: .04em; background: rgba(56,189,248,.15); color: var(--accent); border: 1px solid rgba(56,189,248,.35); }
+    .badge.green { background: rgba(52,211,153,.15); color: var(--green); border-color: rgba(52,211,153,.35); }
+    .badge.amber { background: rgba(251,191,36,.15); color: var(--amber); border-color: rgba(251,191,36,.35); }
+    .badge.red { background: rgba(248,113,113,.15); color: var(--red); border-color: rgba(248,113,113,.35); }
+    main { display: grid; grid-template-columns: 360px 1fr 340px; gap: 16px; padding: 16px 24px; min-height: calc(100vh - 64px); }
+    @media (max-width: 1120px) { main { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    h2 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 13px; }
+    button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 600; font-size: 13px; transition: .15s; }
+    .btn-primary { background: var(--accent); color: #08101e; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-green { background: var(--green); color: #052016; }
+    .btn-amber { background: var(--amber); color: #1f1402; }
+    .btn-ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    pre.code { margin: 0; background: #080d1a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: 'Cascadia Code', Consolas, monospace; font-size: 12.5px; line-height: 1.55; overflow-x: auto; color: #e2e8f0; }
+    .transcript { flex: 1; max-height: 430px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+    .msg { padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; }
+    .msg.assistant { background: rgba(56,189,248,.10); border: 1px solid rgba(56,189,248,.25); }
+    .msg.user { background: rgba(52,211,153,.10); border: 1px solid rgba(52,211,153,.25); align-self: flex-end; width: 92%; }
+    .msg .meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .stat .val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .stat .lbl { font-size: 11px; color: var(--muted); }
+    .passport-banner { background: linear-gradient(135deg, rgba(52,211,153,.18), rgba(56,189,248,.18)); border: 1px solid var(--green); border-radius: 10px; padding: 14px; display: none; }
+    .passport-banner a { color: var(--green); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <strong style="font-size:18px">VivaCode AI</strong>
+      <span class="badge">PROCTOR WAR-ROOM</span>
+      <span class="badge green" id="statusBadge">READY</span>
+    </div>
+    <div class="row" style="align-items:center">
+      <span id="langBadge" class="badge">LANG: en-US</span>
+      <span id="twilioBadge" class="badge amber">Twilio: checking...</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: Session & Call Launcher -->
+    <section class="card">
+      <h2>1. Configure Oral Defense</h2>
+      <div>
+        <label>Candidate / Judge Name</label>
+        <input id="candidateName" value="Mayar (Pilot Candidate)" />
+      </div>
+      <div>
+        <label>Challenge Track</label>
+        <select id="challengeSelect"></select>
+      </div>
+      <div>
+        <label>Code Under Defense (Line-Anchored)</label>
+        <pre class="code" id="codePreview">Loading...</pre>
+      </div>
+      <div class="row">
+        <button class="btn-primary" style="flex:1" onclick="startSimulator()">Start Live WS Simulator</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);width:100%" />
+      <h2>2. Live Twilio Phone Call</h2>
+      <div>
+        <label>Phone Number (E.164, e.g. +14155551234)</label>
+        <input id="phoneInput" placeholder="+1..." />
+      </div>
+      <div class="row">
+        <button class="btn-green" style="flex:1" onclick="triggerOutboundCall()">Call My Phone (PSTN)</button>
+      </div>
+      <div id="callHint" style="font-size:11.5px;color:var(--muted)">
+        Tip: Cold-dialing your Twilio number automatically spawns a live War-Room session here.
+      </div>
+    </section>
+
+    <!-- CENTER: Live ConversationRelay Transcript & Controls -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>Live ConversationRelay Stream</h2>
+        <span id="sessionTag" style="font-size:12px;color:var(--muted)">No active session</span>
+      </div>
+      <div class="transcript" id="transcript">
+        <div style="color:var(--muted);font-size:13px">
+          Click <strong>Start Live WS Simulator</strong> (or dial your Twilio number) to begin a live oral code defense.
+        </div>
+      </div>
+
+      <div id="passportBanner" class="passport-banner">
+        <strong>Oral Tech Passport Issued!</strong>
+        <div id="passportSummary" style="font-size:13px;margin:6px 0"></div>
+        <a id="passportLink" href="#" target="_blank">Open Verifiable Oral Tech Passport &rarr;</a>
+      </div>
+
+      <div class="row" style="margin-top:auto">
+        <input id="simInput" placeholder="Speak / type candidate response (Enter to send)..." style="flex:1" onkeydown="if(event.key==='Enter') sendSimPrompt()" />
+        <button class="btn-primary" onclick="sendSimPrompt()">Send</button>
+      </div>
+      <div class="row">
+        <button class="btn-amber" onclick="sendDtmf('2')">DTMF 2: Egyptian Arabic Hint</button>
+        <button class="btn-ghost" onclick="sendDtmf('1')">DTMF 1: English Mode</button>
+        <button class="btn-ghost" onclick="sendInterrupt()">Test Barge-In</button>
+        <button class="btn-green" style="margin-left:auto" onclick="endSimCall()">Hang Up &amp; Grade</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: Anti-Cheating Telemetry & Live Rubric -->
+    <section class="card">
+      <h2>Anti-Cheating Telemetry</h2>
+      <div class="stat-grid">
+        <div class="stat"><div class="lbl">Avg Latency</div><div class="val" id="statLatency">0 ms</div></div>
+        <div class="stat"><div class="lbl">Suspicious Pauses</div><div class="val" id="statPauses">0</div></div>
+        <div class="stat"><div class="lbl">Barge-Ins</div><div class="val" id="statBarge">0</div></div>
+        <div class="stat"><div class="lbl">Arabic Hints (DTMF 2)</div><div class="val" id="statHints">0</div></div>
+      </div>
+
+      <h2 style="margin-top:8px">Line-Anchored Probes</h2>
+      <ol id="probeList" style="margin:0;padding-left:18px;font-size:12.5px;color:#cbd5e1;line-height:1.5"></ol>
+
+      <h2 style="margin-top:8px">Recent Live Sessions</h2>
+      <div id="recentSessions" style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)"></div>
+    </section>
+  </main>
+
+  <script>
+    let challenges = [];
+    let activeSessionId = null;
+    let simWs = null;
+    let warWs = null;
+
+    async function init() {
+      const [hRes, cRes] = await Promise.all([fetch('/health'), fetch('/api/challenges')]);
+      const health = await hRes.json();
+      const tb = document.getElementById('twilioBadge');
+      tb.textContent = health.twilio_configured ? `Twilio Live: ${health.twilio_phone || 'OK'}` : 'Local Demo Mode (No Twilio Keys)';
+      tb.className = health.twilio_configured ? 'badge green' : 'badge amber';
+
+      const cData = await cRes.json();
+      challenges = cData.challenges;
+      const sel = document.getElementById('challengeSelect');
+      sel.innerHTML = challenges.map(c => `<option value="${c.id}">${c.title} (${c.track})</option>`).join('');
+      sel.onchange = renderSelectedChallenge;
+      renderSelectedChallenge();
+      connectWarRoom('*');
+      loadRecentSessions();
+    }
+
+    function renderSelectedChallenge() {
+      const id = document.getElementById('challengeSelect').value;
+      const ch = challenges.find(c => c.id === id) || challenges[0];
+      if (!ch) return;
+      document.getElementById('codePreview').textContent = ch.code;
+      document.getElementById('probeList').innerHTML = ch.probes.map(p => `<li>${p}</li>`).join('');
+    }
+
+    async function loadRecentSessions() {
+      const res = await fetch('/api/sessions');
+      const data = await res.json();
+      const box = document.getElementById('recentSessions');
+      box.innerHTML = (data.sessions || []).slice(0, 6).map(s =>
+        `<div style="padding:6px 8px;background:var(--panel2);border-radius:6px;border:1px solid var(--border)">
+          <strong>${s.candidate_name}</strong> · <code>${s.session_id}</code> · ${s.status}
+        </div>`
+      ).join('') || 'No sessions yet.';
+    }
+
+    function connectWarRoom(sid) {
+      if (warWs) warWs.close();
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      warWs = new WebSocket(`${proto}://${location.host}/ws/war-room/${sid}`);
+      warWs.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.telemetry) updateTelemetry(msg.telemetry);
+        if (msg.type === 'session_started') {
+          activeSessionId = msg.session_id;
+          document.getElementById('sessionTag').textContent = `Session: ${msg.session_id}`;
+          document.getElementById('statusBadge').textContent = 'LIVE CALL';
+          document.getElementById('transcript').innerHTML = '';
+          document.getElementById('passportBanner').style.display = 'none';
+          loadRecentSessions();
+        } else if (msg.type === 'transcript') {
+          appendMessage(msg.data.role, msg.data.text, msg.data.lang, msg.data.latency_ms);
+        } else if (msg.type === 'language') {
+          document.getElementById('langBadge').textContent = `LANG: ${msg.data.ttsLanguage}`;
+        } else if (msg.type === 'passport_ready') {
+          showPassport(msg.data);
+          loadRecentSessions();
+        }
+      };
+    }
+
+    function appendMessage(role, text, lang, latencyMs) {
+      const box = document.getElementById('transcript');
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      const rtl = lang === 'ar' ? 'dir="rtl"' : '';
+      const lat = latencyMs ? ` · ${latencyMs} ms${latencyMs > 9000 ? ' ⚠️' : ''}` : '';
+      div.innerHTML = `<div class="meta"><span>${role === 'assistant' ? 'VivaCode Examiner' : 'Candidate'} (${lang || 'en-US'}${lat})</span></div><div ${rtl}></div>`;
+      div.lastChild.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function updateTelemetry(t) {
+      document.getElementById('statLatency').textContent = `${t.avg_latency_ms || 0} ms`;
+      document.getElementById('statPauses').textContent = t.suspicious_pauses || 0;
+      document.getElementById('statBarge').textContent = t.barge_in_count || 0;
+      document.getElementById('statHints').textContent = t.arabic_hints_used || 0;
+    }
+
+    function showPassport(p) {
+      document.getElementById('statusBadge').textContent = 'GRADED';
+      const b = document.getElementById('passportBanner');
+      b.style.display = 'block';
+      document.getElementById('passportSummary').textContent =
+        `Score: ${p.rubric.overall_score}/100 · CEFR ${p.rubric.cefr_level} · ${p.rubric.verdict} · SHA-256 Verified`;
+      document.getElementById('passportLink').href = `/passport/${p.passport_id}`;
+    }
+
+    async function startSimulator() {
+      const candidate_name = document.getElementById('candidateName').value || 'Candidate';
+      const challenge_id = document.getElementById('challengeSelect').value;
+      const res = await fetch('/api/sessions', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({candidate_name, challenge_id})
+      });
+      const data = await res.json();
+      activeSessionId = data.session.session_id;
+
+      if (simWs) simWs.close();
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      simWs = new WebSocket(`${proto}://${location.host}/ws/conversation-relay`);
+      simWs.onopen = () => {
+        simWs.send(JSON.stringify({
+          type: 'setup', callSid: 'SIM_' + activeSessionId,
+          customParameters: {session_id: activeSessionId, challenge_id, candidate_name}
+        }));
+      };
+    }
+
+    function sendSimPrompt() {
+      const inp = document.getElementById('simInput');
+      const txt = inp.value.trim();
+      if (!txt || !simWs || simWs.readyState !== 1) return;
+      simWs.send(JSON.stringify({type: 'prompt', voicePrompt: txt, lang: 'en-US'}));
+      inp.value = '';
+    }
+
+    function sendDtmf(digit) {
+      if (!simWs || simWs.readyState !== 1) return;
+      simWs.send(JSON.stringify({type: 'dtmf', digit}));
+    }
+
+    function sendInterrupt() {
+      if (!simWs || simWs.readyState !== 1) return;
+      simWs.send(JSON.stringify({type: 'interrupt', utteranceUntilInterrupt: 'Welcome to VivaCode AI'}));
+    }
+
+    function endSimCall() {
+      if (!simWs || simWs.readyState !== 1) return;
+      simWs.send(JSON.stringify({type: 'end'}));
+      simWs.close();
+    }
+
+    async function triggerOutboundCall() {
+      const to_phone = document.getElementById('phoneInput').value.trim();
+      if (!to_phone) return alert('Enter an E.164 phone number like +14155551234');
+      const candidate_name = document.getElementById('candidateName').value || 'Twilio Judge';
+      const challenge_id = document.getElementById('challengeSelect').value;
+      const res = await fetch('/api/call/outbound', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({to_phone, candidate_name, challenge_id})
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'Outbound call failed');
+      activeSessionId = data.session_id;
+      document.getElementById('statusBadge').textContent = 'RINGING...';
+    }
+
+    init();
+  </script>
+</body>
+</html>
